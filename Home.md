@@ -1,93 +1,94 @@
 # Impala User Guide
 
-Impala is an imperative language with functional flavoured constructs. This document is a user guide for the Impala language : it features a step by step introduction to Impala, with a lot of examples.
+Impala is an imperative language with functional flavoured constructs. This document is a user guide for the Impala language: it features a step by step introduction to Impala, with a lot of examples.
 
 # 1. Installation
 
 Currently, there is no installer for Impala, so you need to build it from source. To install the Impala compiler, you need [LLVM 3.4](http://llvm.org/releases/download.html#3.4.2), [Thorin](https://github.com/AnyDSL/thorin), [Impala](https://github.com/AnyDSL/impala), and [CMake](http://www.cmake.org/download/).
 
-To install Impala under Linux, you have to follow the following steps :
+To install Impala under GNU/Linux, you have to follow the following steps:
 
-  * Build and install LLVM-3.4, with the following CMake flags correctly set up :
+  * Build and install LLVM-3.4, with the following CMake flags correctly set up:
 
         BUILD_SHARED_LIBS    =           ON
         LLVM_ENABLE_RTTI     =           ON
         LLVM_INSTALL_PREFIX  =           <Desired local LLVM installation directory>
 
-  * Add the generated LLVM binaries and libraries to your PATH. To do so, add the following lines to your .bashrc file :
+  * Add the generated LLVM binaries and libraries to your PATH. To do so, add the following lines to your .bashrc file:
 
-        export PATH = <LLVM installation directory> : $PATH
-        export LD_LIBRARY_PATH = <LLVM installation directory> : $PATH
+        export PATH = <LLVM installation directory>: $PATH
+        export LD_LIBRARY_PATH = <LLVM installation directory>: $PATH
 
   * Build Thorin, using CMake.
 
-  * Build Impala using CMake and with the option THORIN_DIR set to the directory in which Thorin resides. You may want to add Impala to your PATH at this point.
+  * Build Impala using CMake and with the option THORIN_DIR set to the directory in which Thorin resides. You may want to add Impala to your PATH at this point:
+
+        export PATH = <impala source directory>/bin: $PATH
 
 # 2. Basics
 
-Impala is a language that is designed to write DSLs. As such, it comes with no standard library. You can, however, interface Impala code with C/C++ code easily. The first thing you might want to write is a "Hello, world" program :
+Impala is a language that is designed to write DSLs. As such, it comes with no standard library. You can, however, interface Impala code with C/C++ code easily. The first thing you might want to write is a "Hello, world" program:
 
     extern "C" {
         fn println(&[u8]) -> ();
     }
 
-    extern fn hello() -> () {
+    extern
+    fn hello() -> () {
         println("Hello, world !");
     }
 
-This snippet of Impala code declares two functions :
+This snippet of Impala code declares two functions:
 
-  * _println_, which is declared as **extern "C"**, that is, not implemented in Impala but in C, in another source file. It has the signature **(&[u8]) -> ()**, which means it takes a pointer to an array of unsigned bytes, and returns nothing.
+  * _println_, which is declared as **extern "C"**, that is, not implemented in Impala but in C, in another source file. It has the signature **(&[u8]) -> ()**, which means it takes a pointer to an array of unsigned bytes, and returns nothing (void).
 
   * _hello_, which is declared **extern**, that is, callable from C, outside Impala. It has the signature **() -> ()**, which means it takes no argument and returns nothing.
 
-To actually run this impala code, you need a host program, in C or C++. This is how a typical C program would call the "hello" function from Impala :
+To actually run this impala code, you need a host program in C/C++. This is how a typical C program would call the "hello" function from Impala:
 
     #include <stdio.h>
 
-    extern char* hello(void);
+    extern void hello();
 
-    void println(const char* str)
-    {
+    void println(const char* str) {
         puts(str);
     }
 
-    int main(int arc, char** argv)
-    {
+    int main(int arc, char** argv) {
         hello();
         return 0;
     }
 
-Now, to compile and run this code, you can type in a console :
+Now, to compile and run this code, you can type in a console:
 
     impala hello.impala -emit-llvm
     clang hello.c hello.bc -o hello
 
-The impala compiler will generate two files :
+The impala compiler will generate two files:
 
-  * "hello.ll" : a file that contains the LLVM assembly in a human readable format
-  * "hello.bc" : a file that contains the corresponding LLVM bytecode
+  * "hello.ll": a file that contains the LLVM assembly in a human readable format
+  * "hello.bc": a file that contains the corresponding LLVM bytecode
 
 You can use either of these files to link the impala code with the C program using clang.
 
-# 3. Language syntax
+# 3. Language Syntax
 
 ## 3.1. Variables
 
 Variables are declated with **let**, and are immutable by default. Mutables variables are declared with **let mut**. Impala has a type inference system, but the variable can be explicitly typed to resolve ambiguities.
 
     fn main() -> () {
-        let x = 2;   // Inferred type : int
-        let y = 3u;  // Inferred type : uint
-        let mut z = x;  // Inferred type : mut int
-        let mut w: u32; // Explicit type : u32
+        let x = 2;      // inferred type: int
+        let y = 3u;     // inferred type: uint
+        let mut z = x;  // inferred type: mut int
+        let mut w: u32; // explicit type: u32
 
-        z = 4;  // Permitted : z is mutable
-        w = 8u; // Permitted : w is mutable
+        z = 4;          // permitted: z is mutable
+        w = 8u;         // permitted: w is mutable
         // Assignment to x or y is forbidden since they are immutable
     }
 
-Built-in variables types are :
+Built-in variables types are:
        
     Name   |                Type                      |   Size
   ---------|------------------------------------------|----------
@@ -107,16 +108,16 @@ Built-in variables types are :
      bool  | Boolean value                            | 1 bit
      ()    | Unit type (void)                         | 0 byte
 
-Constant literals use a suffix to distinguish their types : 3u is of type uint, whereas 5i8 is of type i8. Definite Arrays have type [<element type> * size], and indefinite arrays have type [<element type>].
+Constant literals use a suffix to distinguish their types: 3u is of type uint, whereas 5i8 is of type i8. Definite arrays have type [<element type> * size], and indefinite arrays have type [<element type>].
 
     fn some_arrays() -> () {
-        let a = [1, 2, 3, 4]; // Has type [int * 4]
-        let b = [[1, 2, 3], [1, 2, 3], [1, 2, 3]]; // Has type [[int * 3] * 3]
+        let a = [1, 2, 3, 4]; // has type [int * 4]
+        let b = [[1, 2, 3], [1, 2, 3], [1, 2, 3]]; // has type [[int * 3] * 3]
     }
 
 ## 3.2. Functions
     
-Function declarations are introduced with the keyword "fn". Declarations do not need to be global, you can declare a function inside another function.
+Function declarations are introduced with the keyword **fn**. Declarations do not need to be global, you can declare a function inside another function.
 
     fn add_two(i: int) -> int {
         fn give_me_two(sure: bool) -> int {
@@ -131,7 +132,7 @@ Function declarations are introduced with the keyword "fn". Declarations do not 
 
 Impala is a language based on expressions, hence the last expression of a block is the return value of that block. In the previous example, the function "add_two" returns "i + 2".
 
-Anonymous functions (closures) can be declared with the "||" symbol. The arguments with their respective types must be mentioned between the "|", and an arrow with the return type must follow.
+Anonymous functions (closures) can be declared with the **||** symbol. The arguments with their respective types must be mentioned between the **|**, and an arrow with the return type must follow.
 
     fn add_two(i: int) -> int {
         let give_me_two =
@@ -144,7 +145,7 @@ Anonymous functions (closures) can be declared with the "||" symbol. The argumen
         i + give_me_two(true)
     }
 
-You can also use the keyword "return" to exit from the function early with a given value. For example, the following code is valid Impala code :
+You can also use the keyword **return** to exit from the function early with a given value. For example, the following code is valid Impala code:
 
     fn safe_division(i: int, j: int) -> int {
         if j == 0 {
@@ -154,11 +155,11 @@ You can also use the keyword "return" to exit from the function early with a giv
         i / j
     }
 
-Since Impala has functional features, it is possible to pass functions around, as parameters or variables. See this example :
+Since Impala has functional features, it is possible to pass functions around, as parameters or variables. See this example:
 
     fn safe_division2(i: int, j: int) -> int {
-        let f = safe_division; // Type of f is inferred : fn (int, int) -> int
-        let g : fn (int, int) -> int = safe_division2; // Explicit type annotation
+        let f = safe_division; // type of f is inferred: fn (int, int) -> int
+        let g: fn (int, int) -> int = safe_division2; // explicit type annotation
         f(i, j)
     }
 
@@ -166,9 +167,9 @@ Since Impala has functional features, it is possible to pass functions around, a
         f(i)
     }
 
-> Impala also uses CPS (continuation-passing style) internally, and the previous example is actually syntactic sugar for :
+> Impala also uses CPS (continuation-passing style) internally, and the previous example is actually syntactic sugar for:
 >
->     fn safe_division(i : int, j : int, return : fn (int)) {
+>     fn safe_division(i: int, j: int, return: fn (int)) {
 >         if j == 0 {
 >             return(0)
 >         }
@@ -180,12 +181,12 @@ Since Impala has functional features, it is possible to pass functions around, a
 
 ## 3.3. Structures
 
-Records are present in Impala, and take the form of _structures_ :
+Records are present in Impala, and take the form of _structures_:
 
     struct Vector {
-        x : float,
-        y : float,
-        z : float
+        x: float,
+        y: float,
+        z: float
     }
 
     fn x_axis_vector() -> Vector {
@@ -203,22 +204,22 @@ Records are present in Impala, and take the form of _structures_ :
         foo
     }
 
-The dot **.** operator is used to access to one member of a structure :
+The dot **.** operator is used to access to one member of a structure:
 
-    fn add_vectors(a : Vector, b : Vector) -> Vector {
+    fn add_vectors(a: Vector, b: Vector) -> Vector {
         Vector {
-            x : a.x + b.x,
-            y : a.y + b.y,
-            z : a.z + b.z
+            x: a.x + b.x,
+            y: a.y + b.y,
+            z: a.z + b.z
         }
     }
 
 ## 3.4. Pointers
 
-Impala also features pointers that can be used to interface Impala code with C/C++ or to dynamically allocate memory. In this context, the **&** operator is used in two different places : in a type declaration, where it defines a pointer type, and in an address-taking expression, where it takes the address of some variable. The __*__ operator plays the same role as in C : it dereferences the pointer.
+Impala also features pointers that can be used to interface Impala code with C/C++ or to dynamically allocate memory. In this context, the **&** operator is used in two different places: in a type declaration, where it defines a pointer type, and in an address-taking expression, where it takes the address of some variable. The __*__ operator plays the same role as in C: it dereferences the pointer.
 
     fn main() -> () {
-        let mut x = 5; // Variables have to be declared mutable if you want to take their address
+        let mut x = 5; // variables have to be declared mutable if you want to take their address
         let p0 = &x;
         let mut p1 = &x;
 
@@ -227,7 +228,7 @@ Impala also features pointers that can be used to interface Impala code with C/C
         *p1 = 8;
     }
 
-Memory allocation is controlled by the **~** operator, which allocates one element of the given type and initializes it with the given value :
+Memory allocation is controlled by the **~** operator, which allocates one element of the given type and initializes it with the given value:
 
     fn alloc_test() -> () {
         let mut x = ~5;                                      // x is of type mut ~int
@@ -238,7 +239,7 @@ Memory allocation is controlled by the **~** operator, which allocates one eleme
 
 ## 3.5. Control Structures
 
-Various imperative control flow structures are available in Impala : **for**, **while**, **if**/**else**. Here are some examples of how to use them :
+Various imperative control flow structures are available in Impala: **for**, **while**, **if**/**else**. Here are some examples of how to use them:
 
     fn sign(a: int) -> int {
         if a > 0 {
@@ -262,7 +263,7 @@ Various imperative control flow structures are available in Impala : **for**, **
         q
     }
 
-The **for** construction is in fact a little different, in the sense that it is only syntactic sugar : you have to use an iterating function, which takes as a last parameter the body of the for loop. See this example :
+Impala provides syntactic sugar for the **for** protocol. This allows to define custom iterating functions that can be used with the **for** construct: a user-defined iterating function which takes as last parameter the body of the for loop, can be expressed using the **for** construct. See this example:
 
     fn range(mut a: int, b: int, body: fn (int) -> ()) -> () {
         while a < b {
@@ -273,10 +274,10 @@ The **for** construction is in fact a little different, in the sense that it is 
 
     fn sum() -> int {
         let mut s = 0
-        // This is syntactic sugar for :
+        // this is syntactic sugar for:
         // range(0, 128, |i| {
         //     s += s * 2 + 1;
-        // })
+        // });
         for i in range(0, 128) {
             s += s * 2 + 1;
         }
