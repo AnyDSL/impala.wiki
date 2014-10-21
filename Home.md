@@ -23,7 +23,7 @@ To install Impala under GNU/Linux, you have to follow the following steps:
 
   * Build Impala using CMake and with the option THORIN_DIR set to the directory in which Thorin resides. You may want to add Impala to your PATH at this point:
 
-        export PATH = <impala source directory>/bin: $PATH
+        export PATH = <impala source directory>/build/bin: $PATH
 
 # 2. Basics
 
