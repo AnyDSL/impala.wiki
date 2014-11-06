@@ -10,9 +10,9 @@ To install Impala under GNU/Linux, you have to follow the following steps:
 
   * Build and install LLVM-3.4, with the following CMake flags correctly set up:
 
-        BUILD_SHARED_LIBS    =           ON
-        LLVM_ENABLE_RTTI     =           ON
-        LLVM_INSTALL_PREFIX  =           <Desired local LLVM installation directory>
+        BUILD_SHARED_LIBS    = ON
+        LLVM_ENABLE_RTTI     = ON
+        LLVM_INSTALL_PREFIX  = <Desired local LLVM installation directory>
 
   * Add the generated LLVM binaries and libraries to your PATH. To do so, add the following lines to your .bashrc file:
 
@@ -283,3 +283,14 @@ Impala provides syntactic sugar for the **for** protocol. This allows to define 
         }
         s
     }
+
+## 3.6. Casts
+
+Impala supports type conversions using the cast expression:
+
+    // Converts an integer to a floating point value
+    fn int_to_float(i: int) -> float {
+        i as float 
+    }
+
+Converting from floating point to integer truncates the value. Conversions can also happen from definite to indefinite array types.
