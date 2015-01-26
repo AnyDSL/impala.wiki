@@ -16,8 +16,8 @@ To install Impala under GNU/Linux, you have to follow the following steps:
 
   * Add the generated LLVM binaries and libraries to your PATH. To do so, add the following lines to your .bashrc file:
 
-        export PATH = <LLVM installation directory>: $PATH
-        export LD_LIBRARY_PATH = <LLVM installation directory>: $PATH
+        export PATH = <LLVM installation directory>/bin: $PATH
+        export LD_LIBRARY_PATH = <LLVM installation directory>/lib: $PATH
 
   * Build Thorin, using CMake.
 
